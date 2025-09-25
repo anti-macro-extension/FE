@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>티켓팅 연습 & 매크로 시뮬레이터</title>
+<link rel="preconnect" href="https://fonts.gstatic.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root{ --bg:#0a0f1f; --bg2:#0b132b; --card:#0f172a; --border:rgba(148,163,184,.22);
+         --text:#e6edf3; --muted:#9fb0c3; --accent:#7c93ff; --ok:#22c55e; --warn:#ef4444; }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--text);
+    font-family:Pretendard,system-ui,-apple-system,Segoe UI,Roboto,Apple SD Gothic Neo,Noto Sans KR,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(1000px 600px at 20% -200px, #1f2c63 0%,transparent 60%),
+      radial-gradient(900px 500px at 120% 0%, #12445a 0%,transparent 50%),
+      linear-gradient(180deg,var(--bg2),var(--bg));
+  }
+  .hdr{position:sticky;top:0;z-index:20;background:rgba(8,12,25,.6);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+  .container{max-width:1200px;margin:0 auto;padding:16px}
+  h1{margin:0;font-size:22px}
+  .sub{color:var(--muted);font-size:12px;margin-top:4px}
+
+  .wrap{display:grid;grid-template-columns:1fr 380px;gap:18px;padding:18px}
+  .card{background:linear-gradient(180deg, rgba(16,23,42,.85), rgba(10,16,32,.8));border:1px solid var(--border);border-radius:16px;box-shadow:0 18px 60px rgba(0,0,0,.45)}
+  .card h2{margin:0;padding:14px 16px;border-bottom:1px solid var(--border);font-size:15px}
+  .body{padding:14px 16px}
+
+  .stage{padding:8px 0;text-align:center;color:#c9d6e3;font-size:12px}
+  .legend{display:flex;gap:10px;justify-content:center;margin-bottom:6px}
+  .legend .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .map{padding:6px 0}
+  .seat-wrap{width:100%;max-width:100%;overflow-x:auto;padding-bottom:8px}
+  .seat-grid{display:grid;gap:6px;justify-content:center;align-items:center}
+  .seat{
+    aspect-ratio:1/1;width:100%;height:auto;min-width:26px;max-width:42px;
+    border-radius:12px;border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;font-size:12px;
+    user-select:none;transition:transform .06s, background .25s, border-color .25s;
+    box-shadow: inset 0 -6px 18px rgba(0,0,0,.35);
+    position:relative;
+  }
+  .seat:active{transform:translateY(1px) scale(.98)}
+  .seat.busy{cursor:not-allowed;color:#93a3b8;background:linear-gradient(180deg,#0f172a,#0c1426)}
+  .seat.available{cursor:pointer;color:#c9fbce;border-color:rgba(34,197,94,.4);background:linear-gradient(180deg,rgba(34,197,94,.22),rgba(34,197,94,.08))}
+  .seat.available::after{content:"";position:absolute;inset:-2px;border-radius:14px;box-shadow:0 0 0 0 rgba(124,147,255,0),0 0 25px rgba(124,147,255,.15);animation:pop .8s ease-out}
+  .seat.selected{color:#d6e1ff;border-color:#7c93ff;background:linear-gradient(180deg,rgba(124,147,255,.28),rgba(124,147,255,.10))}
+  @keyframes pop{0%{box-shadow:0 0 0 10px rgba(124,147,255,0);transform:scale(.98)}100%{box-shadow:0 0 0 0 rgba(124,147,255,0);transform:scale(1)}}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .stat{background:#0b1222;border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
+  .stat .k{font-size:12px;color:var(--muted)} .stat .v{font-size:20px;font-weight:800}
+
+  .controlsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .ctl label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
+  .ctl input{padding:11px;border-radius:12px;background:#0b1222;border:1px solid var(--border);color:var(--text);width:100%}
+  .ctl input:focus{box-shadow:0 0 0 2px rgba(124,147,255,.35) inset}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{padding:10px 14px;border-radius:999px;border:1px solid var(--border);background:#0b1222;color:#e8eef6;font-weight:700;cursor:pointer}
+  .btn.primary{background:linear-gradient(180deg,#6e83ff,#4e67ff);border-color:transparent;box-shadow:0 6px 22px rgba(124,147,255,.28)}
+  .btn.success{background:linear-gradient(180deg,#22c55e,#16a34a);border-color:transparent;box-shadow:0 6px 22px rgba(34,197,94,.28)}
+  .btn.warn{background:linear-gradient(180deg,#ef4444,#dc2626);border-color:transparent;box-shadow:0 6px 22px rgba(239,68,68,.28)}
+  .btn:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+  .log{height:240px;overflow:auto;padding:10px;background:linear-gradient(180deg,#0c1426,#0a1222);border:1px solid var(--border);border-radius:12px;font:12px ui-monospace,Menlo,Consolas,monospace}
+  .log .t{color:#9fb0c3}
+
+  .overlay{position:fixed;inset:0;display:none;place-items:center;background:rgba(6,10,22,.65);backdrop-filter:blur(10px);z-index:50}
+  .modal{width:min(520px,94vw);border-radius:18px;overflow:hidden;border:1px solid var(--border);background:linear-gradient(180deg,rgba(16,23,42,.92),rgba(10,16,32,.92));box-shadow:0 20px 70px rgba(0,0,0,.6)}
+  .modal .hd{padding:14px 16px;border-bottom:1px solid var(--border);font-weight:800}
+  .modal .bd{padding:14px 16px}
+  .modal .ft{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+  .captcha-row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+  .modal input{padding:12px;border-radius:12px;background:#0b1222;color:var(--text);border:1px solid var(--border);width:100%}
+  .modal input:focus{box-shadow:0 0 0 2px rgba(124,147,255,.35) inset}
+  .modal canvas{background:#0b1222;border:1px dashed var(--border);border-radius:12px}
+  .err{color:#f87171;font-size:12px;margin-top:6px;display:none}
+  .center-msg{padding:12px 4px;text-align:center;font-size:14px}
+  @media (max-width:980px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="container">
+      <h1>티켓팅 연습 & 매크로 시뮬레이터</h1>
+
+  </div>
+
+  <div class="container wrap">
+    <section class="card">
+      <h2>좌석 맵</h2>
+      <div class="body">
+        <div class="stage">
+          <div class="legend">
+            <span><span class="dot" style="background:#6b7280"></span> 매진</span>
+            <span><span class="dot" style="background:#22c55e"></span> 오픈</span>
+            <span><span class="dot" style="background:#7c93ff"></span> 선택</span>
+          </div>
+          <div class="sub">무대 방향 ↑</div>
+        </div>
+        <div class="map">
+          <div class="seat-wrap"><div id="seatGrid" class="seat-grid"></div></div>
+        </div>
+        <div id="stats" class="stats"></div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <h2>컨트롤</h2>
+      <div class="body ctl">
+        <div class="controlsGrid">
+          <label>행 (rows)<input id="rows" type="number" min="3" max="30" value="12"></label>
+          <label>열 (cols)<input id="cols" type="number" min="3" max="30" value="18"></label>
+          <label>드랍 최소(ms)<input id="dropMin" type="number" min="200" step="100" value="1200"></label>
+          <label>드랍 최대(ms)<input id="dropMax" type="number" min="300" step="100" value="3500"></label>
+          <label>회당 드랍 수<input id="dropCount" type="number" min="1" max="15" value="4"></label>
+          <label>봇 지연 범위(ms)<input id="botDelay" type="text" value="80-240"></label>
+          <label>봇 속도 배수(x)
+            <input id="botSpeed" type="range" min="0.25" max="3" step="0.25" value="1" oninput="this.nextElementSibling.value=this.value"><output>1</output>
+          </label>
+          <label>구매 시 경쟁 확률(%)<input id="contestOnBuy" type="number" min="0" max="80" value="25"></label>
+        </div>
+
+        <div class="row" style="justify-content:space-between;margin-top:12px">
+          <div class="sub">모드: <b id="mode">수동</b></div>
+          <div class="row" style="margin:0">
+            <button class="btn" id="autoOn">자동(봇) ON</button>
+            <button class="btn" id="autoOff" disabled>자동(봇) OFF</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="build">좌석맵 재생성</button>
+          <button class="btn success" id="start">드랍 시작</button>
+          <button class="btn warn" id="stop" disabled>드랍 정지</button>
+        </div>
+
+        <h3 style="margin:14px 0 6px;font-size:14px">이벤트 로그</h3>
+        <div class="row" style="margin-top:0">
+          <button class="btn" id="downloadCsv">CSV 다운로드</button>
+          <button class="btn" id="clearLog">로그 지우기</button>
+        </div>
+        <div id="log" class="log"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 재사용 모달 -->
+  <div id="overlay" class="overlay">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="hd" id="modalTitle">안전문자 확인</div>
+      <div class="bd" id="modalBody"></div>
+      <div class="ft" id="modalFooter"></div>
+    </div>
+  </div>
+
+<script>
+  const $=s=>document.querySelector(s);
+  const now=()=>Date.now();
+  const randInt=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+  function parseRange(str,def=[80,240]){const m=String(str||"").match(/(\d+)\s*[-~]\s*(\d+)/);if(!m)return def;const a=+m[1],b=+m[2];return a<b?[a,b]:[b,a];}
+
+  const state={rows:12,cols:18,seats:[],selected:new Set(),running:false,timer:null,log:[],stats:{available:0,selected:0,sold:0,drops:0},captcha:{answer:''}};
+  const logEl=$("#log");
+  function pushLog(type,p={}){const t=now();state.log.push({t,type,...p});logEl.insertAdjacentHTML("beforeend",`<span class="t">${new Date(t).toISOString()}</span> <b>${type}</b> ${Object.entries(p).map(([k,v])=>`${k}=${v}`).join(" ")}<br>`);logEl.scrollTop=logEl.scrollHeight;}
+  function clearLog(){state.log.length=0;logEl.innerHTML='';}
+
+  const seatGrid=$("#seatGrid");
+  function buildGrid(){
+    state.rows=+$("#rows").value||12; state.cols=+$("#cols").value||18;
+    seatGrid.style.gridTemplateColumns = `repeat(${state.cols}, minmax(28px, 42px))`;
+    seatGrid.innerHTML=''; state.seats.length=0; state.selected.clear();
+    for(let r=1;r<=state.rows;r++){
+      for(let c=1;c<=state.cols;c++){
+        const id=`${r}-${c}`;
+        const el=document.createElement("div");
+        el.className="seat busy"; el.dataset.id=id; el.title=`R${r} C${c}`;
+        el.addEventListener("click",()=>onSeatClick(id));
+        seatGrid.appendChild(el);
+        state.seats.push({id,el,status:'busy'});
+      }
+    }
+    updateStats(); pushLog('grid_build',{rows:state.rows,cols:state.cols});
+  }
+  function getSeat(id){return state.seats.find(s=>s.id===id);}
+  function setSeatStatus(seat,status){
+    seat.status=status; seat.el.className='seat '+status;
+    seat.el.textContent=(status==='busy')?'':seat.id.split('-')[1];
+    if(status==='busy') state.selected.delete(seat.id);
+    updateStats();
+  }
+  function updateStats(){
+    const available=state.seats.filter(s=>s.status==='available').length;
+    const selected =state.seats.filter(s=>s.status==='selected').length;
+    const sold     =state.seats.filter(s=>s.status==='busy').length;
+    state.stats={available,selected,sold,drops:state.stats.drops};
+    const el=$("#stats"); el.innerHTML='';
+    const card=(k,v)=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    el.insertAdjacentHTML("beforeend", card("오픈 좌석",available)+card("선택 좌석",selected)+card("매진 좌석",sold));
+  }
+
+  /* 드랍(좌석 오픈/닫힘) */
+  function scheduleDrop(){
+    if(!state.running) return;
+    const min=+$("#dropMin").value, max=+$("#dropMax").value, count=+$("#dropCount").value;
+    const delay=randInt(min,max);
+    state.timer=setTimeout(()=>{
+      const busy=state.seats.filter(s=>s.status==='busy');
+      const n=Math.min(count,busy.length);
+      for(let i=0;i<n;i++){
+        const seat=busy.splice(randInt(0,busy.length-1),1)[0];
+        setSeatStatus(seat,'available'); pushLog('seat_open',{id:seat.id});
+        // 일정 시간 지나면 다시 닫힘(좌석은 사라지지 않음)
+        const ttl=randInt(2500,6000);
+        setTimeout(()=>{ if(seat.status==='available'){ setSeatStatus(seat,'busy'); pushLog('seat_close',{id:seat.id}); }}, ttl);
+      }
+      state.stats.drops++; updateStats(); scheduleDrop();
+    }, delay);
+    pushLog('drop_scheduled',{in_ms:delay});
+  }
+  function startDrops(){ if(state.running) return; state.running=true; $("#start").disabled=true; $("#stop").disabled=false; scheduleDrop(); pushLog('drops_start'); }
+  function stopDrops(){ state.running=false; clearTimeout(state.timer); $("#start").disabled=false; $("#stop").disabled=true; pushLog('drops_stop'); }
+
+  /* 공용 모달 */
+  function openOverlay(){ $("#overlay").style.display='grid'; }
+  function closeOverlay(){ $("#overlay").style.display='none'; }
+  const overlayVisible=()=>getComputedStyle($("#overlay")).display!=='none';
+  function showInfoModal(msg, cb){
+    $("#modalTitle").textContent="알림";
+    $("#modalBody").innerHTML=`<div class="center-msg">${msg}</div>`;
+    $("#modalFooter").innerHTML=`<button class="btn primary" id="modalOk">확인</button>`;
+    openOverlay(); $("#modalOk").onclick=()=>{ closeOverlay(); cb?.(); };
+  }
+
+  /* ===== CAPTCHA ===== */
+  function makeCaptchaText(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';let s='';for(let i=0;i<5;i++) s+=chars[randInt(0,chars.length-1)];return s;}
+  function drawCaptcha(text,cv){
+    const ctx=cv.getContext('2d'); ctx.clearRect(0,0,cv.width,cv.height);
+    const grad=ctx.createLinearGradient(0,0,cv.width,cv.height); grad.addColorStop(0,'#0b1222'); grad.addColorStop(1,'#0e1a35');
+    ctx.fillStyle=grad; ctx.fillRect(0,0,cv.width,cv.height);
+    for(let i=0;i<18;i++){ctx.strokeStyle=`rgba(148,163,184,${Math.random()*0.5})`; ctx.beginPath(); ctx.moveTo(Math.random()*cv.width,Math.random()*cv.height); ctx.lineTo(Math.random()*cv.width,Math.random()*cv.height); ctx.stroke();}
+    ctx.font='bold 30px ui-monospace,monospace'; ctx.textBaseline='middle'; ctx.textAlign='center';
+    for(let i=0;i<text.length;i++){ const x=24+i*28, y=cv.height/2+(Math.random()*8-4); ctx.fillStyle=`hsl(${180+Math.random()*80},60%,70%)`; ctx.save(); ctx.translate(x,y); ctx.rotate((Math.random()*24-12)*Math.PI/180); ctx.fillText(text[i],0,0); ctx.restore();}
+    for(let i=0;i<40;i++){ctx.fillStyle=`rgba(148,163,184,${Math.random()*0.6})`; ctx.fillRect(Math.random()*cv.width,Math.random()*cv.height,1,1);}
+  }
+  function showCaptchaModal(cb){
+    $("#modalTitle").textContent="안전문자 확인";
+    $("#modalBody").innerHTML=`
+      <div class="captcha-row">
+        <canvas id="captchaCv" width="170" height="56" aria-label="안전문자"></canvas>
+        <div>
+          <input id="modalCaptchaInput" placeholder="안전문자 입력">
+          <div id="modalErr" class="err">틀렸습니다. 새로고침 후 다시 시도하세요.</div>
+        </div>
+        <button class="btn" id="modalRefresh">새로고침</button>
+      </div>
+      <div class="sub" style="margin-top:6px">대소문자 구분. 오답 시 자동 새로고침됩니다.</div>
+    `;
+    $("#modalFooter").innerHTML=`
+      <button class="btn" id="modalCancel">취소</button>
+      <button class="btn primary" id="modalOk">확인</button>
+    `;
+    openOverlay();
+    const cv=$("#captchaCv"), input=$("#modalCaptchaInput"), err=$("#modalErr");
+    const refresh=()=>{ state.captcha.answer=makeCaptchaText(); drawCaptcha(state.captcha.answer, cv); input.value=''; err.style.display='none'; };
+    refresh();
+    $("#modalRefresh").onclick=refresh;
+    $("#modalCancel").onclick=()=>{ closeOverlay(); cb(false); };
+    $("#modalOk").onclick=()=>{
+      const v=input.value.trim();
+      if(v===state.captcha.answer){ closeOverlay(); cb(true); }
+      else{ err.style.display='block'; refresh(); }
+    };
+  }
+
+  /* ===== BUYER MODAL ===== */
+  function isValidName(s){return /^[A-Za-z가-힣\s]{2,}$/.test(s);}
+  function showBuyerModal(cb, preset={name:'',phone:''}){
+    $("#modalTitle").textContent="구매자 정보 입력";
+    $("#modalBody").innerHTML=`
+      <div style="display:grid;gap:10px">
+        <label>이름
+          <input id="popupName" placeholder="이름" value="${preset.name||''}">
+          <div id="nameErr" class="err">이름을 입력하세요.</div>
+        </label>
+        <label>전화번호
+          <input id="popupPhone" placeholder="010XXXXXXXX" value="${preset.phone||''}">
+          <div id="phoneErr" class="err">전화번호는 010 + 8자리입니다.</div>
+        </label>
+      </div>`;
+    $("#modalFooter").innerHTML=`
+      <button class="btn" id="modalCancel">취소</button>
+      <button class="btn primary" id="modalOk">구매하기</button>`;
+    openOverlay();
+
+    const nameEl=$("#popupName"), phoneEl=$("#popupPhone"),
+          nameErr=$("#nameErr"), phoneErr=$("#phoneErr");
+
+    const validate=()=>{
+      let ok=true;
+      if(!isValidName(nameEl.value.trim())){ nameErr.style.display='block'; ok=false; } else nameErr.style.display='none';
+      if(!/^010\d{8}$/.test(phoneEl.value.trim())){ phoneErr.style.display='block'; ok=false; } else phoneErr.style.display='none';
+      return ok;
+    };
+
+    nameEl.addEventListener('input',()=>nameErr.style.display='none');
+    phoneEl.addEventListener('input',()=>phoneErr.style.display='none');
+
+    $("#modalCancel").onclick=()=>{ closeOverlay(); cb(false); };
+    $("#modalOk").onclick=()=>{ if(validate()){ closeOverlay(); cb(true,{name:nameEl.value.trim(), phone:phoneEl.value.trim()}); } };
+  }
+
+  /* ===== Seat click flow ===== */
+  function onSeatClick(id){
+    const seat=getSeat(id); if(!seat) return;
+    if(seat.status==='available'){
+      showCaptchaModal(ok=>{
+        if(ok){
+          setSeatStatus(seat,'selected'); state.selected.add(id); pushLog('seat_select',{id});
+          showBuyerModal((go,data)=>{ if(go){ tryBuy(data); } });
+        }
+      });
+    }else if(seat.status==='selected'){
+      setSeatStatus(seat,'available'); state.selected.delete(id); pushLog('seat_unselect',{id});
+    }else{
+      showInfoModal("이미 선택된 좌석입니다."); pushLog('seat_click_blocked',{id});
+    }
+  }
+
+  /* ===== Purchase ===== */
+  function sampleName(){ const names=['김도윤','박서준','최다은','이재민','정하늘','오세린','권태형','한지민','윤하람','이지안','문태윤','강민재','배가온','신서호','노주하','윤다온','서이담','허민영','이하린','고서율']; return names[randInt(0,names.length-1)]; }
+  function samplePhone(){ return '010'+String(randInt(10000000,99999999)); }
+
+  function tryBuy(form){
+    const name=form?.name||''; const phone=form?.phone||'';
+    if(!isValidName(name) || !/^010\d{8}$/.test(phone)){ showInfoModal('입력값이 올바르지 않습니다.'); return; }
+    if(state.selected.size===0){ showInfoModal('좌석을 선택하세요.'); return; }
+
+    // 경쟁 시 일부 좌석이 선점됐다고 가정
+    const pct=Math.max(0,Math.min(100,+($("#contestOnBuy").value||0)));
+    const lost=[];
+    [...state.selected].forEach(id=>{
+      if(Math.random()*100<pct){ const s=getSeat(id); if(s){ setSeatStatus(s,'busy'); lost.push(id); } }
+    });
+    lost.forEach(id=>state.selected.delete(id));
+    if(lost.length>0){
+      pushLog('contest_on_buy',{lost:lost.join('|')});
+      const survivors=[...state.selected];
+      survivors.forEach(id=>{ const s=getSeat(id); if(s) setSeatStatus(s,'available'); });
+      state.selected.clear(); updateStats();
+
+      showInfoModal('이미 선점된 좌석입니다.<br>선점된 좌석: '+lost.join(', '));
+      return;
+    }
+
+    const seats=[...state.selected];
+    seats.forEach(id=>{const s=getSeat(id); if(s) setSeatStatus(s,'busy');});
+    state.selected.clear(); updateStats();
+    pushLog('buy_success',{seats:seats.join('|'), name, phone_len:phone.length});
+    showInfoModal('구매 성공! 좌석: '+seats.join(', '), ()=>{ window.location.href='test2.html'; });
+  }
+
+  /* ===== CSV ===== */
+  function toCSV(rows){const cols=Array.from(new Set(rows.flatMap(o=>Object.keys(o)))); const esc=v=>{if(v==null)return'';const s=String(v);return /[",\n]/.test(s)?'"'+s.replaceAll('"','""')+'"':s}; return cols.join(',')+'\n'+rows.map(r=>cols.map(k=>esc(r[k])).join(',')).join('\n');}
+  function downloadCsv(){ if(state.log.length===0){showInfoModal('로그가 비어있어요');return;} const csv=toCSV(state.log); const blob=new Blob(["\ufeff"+csv],{type:'text/csv;charset=utf-8;'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`events_${new Date().toISOString().replace(/[:.]/g,'-')}.csv`; a.click(); URL.revokeObjectURL(a.href); }
+
+  function waitAfterClickFor(next){
+    // next: CSS selector string OR () => boolean
+    return new Promise(resolve=>{
+      const deadline = Date.now() + 5000; // 5s safety timeout
+      const tick = ()=>{
+        const overlayClosed = !overlayVisible();
+        const nextReached =
+          typeof next === 'function' ? !!next() :
+          (typeof next === 'string' && next) ? !!document.querySelector(next) :
+          false;
+        if (overlayClosed || nextReached || Date.now() > deadline) resolve();
+        else setTimeout(tick, 50);
+      };
+      setTimeout(tick,50);
+    });
+  }
+
+  class Bot{
+    constructor(){this.on=false;this.t=null;}
+    start(){if(this.on) return; this.on=true; this.loop(); pushLog('bot_start');}
+    stop(){this.on=false; clearTimeout(this.t); pushLog('bot_stop');}
+
+    async loop(){
+      if(!this.on) return;
+      const [dMin,dMax]=parseRange($("#botDelay").value,[80,240]);
+      const speed=parseFloat($("#botSpeed")?.value||'1')||1;
+      const d=Math.max(5,Math.floor(randInt(dMin,dMax)/speed));
+      await new Promise(r=>this.t=setTimeout(r,d));
+
+      if(overlayVisible()){
+        const okBtn  = $("#modalOk");
+        const hasCap = !!$("#modalCaptchaInput");
+        const hasBuyer = !!$("#popupName") || !!$("#popupPhone");
+
+
+        if (okBtn && !hasCap && !hasBuyer) {
+          try{ await simulateMouseClick(okBtn); }catch(e){ okBtn.click(); }
+          await waitAfterClickFor(null);
+          return this.loop();
+        }
+
+        const captchaInput=$("#modalCaptchaInput");
+        if(captchaInput && okBtn){
+          await this.typeInto(captchaInput, state.captcha.answer);
+          okBtn.click();
+          await waitAfterClickFor("#popupName"); 
+          return this.loop();
+        }
+
+        // 3) 구매자 정보 모달
+        const nameIn=$("#popupName"), phoneIn=$("#popupPhone");
+        if(nameIn && phoneIn && okBtn){
+          await this.typeInto(nameIn,  sampleName());
+          await this.typeInto(phoneIn, samplePhone());
+          okBtn.click();
+          // ✅ 오버레이가 닫히거나, '확인만 모달'이 보일 때까지 대기
+          await waitAfterClickFor(() => {
+            const okOnly = $("#modalOk") && !$("#modalCaptchaInput") && !$("#popupName");
+            return okOnly;
+          });
+          return this.loop();
+        }
+
+        // 요소 렌더 대기
+        await new Promise(r=>this.t=setTimeout(r,80));
+        return this.loop();
+      }
+
+      // 좌석 다시 시도
+      const selectable=state.seats.filter(s=>s.status==='available');
+      if(selectable.length>0 && state.selected.size===0){
+        const seat=selectable[randInt(0,selectable.length-1)];
+        await simulateMouseClick(seat.el);
+      }
+      this.loop();
+    }
+
+    async typeInto(inputEl,text){
+      inputEl.focus(); inputEl.value='';
+      const [dMin,dMax]=parseRange($("#botDelay").value,[80,240]);
+      const speed=parseFloat($("#botSpeed")?.value||'1')||1;
+      for(const ch of text){
+        const down=new KeyboardEvent('keydown',{key:ch,bubbles:true});
+        const up  =new KeyboardEvent('keyup'  ,{key:ch,bubbles:true});
+        inputEl.dispatchEvent(down);
+        inputEl.value+=ch;
+        inputEl.dispatchEvent(new Event('input',{bubbles:true}));
+        inputEl.dispatchEvent(up);
+        pushLog('bot_type',{ch});
+        await new Promise(r=>this.t=setTimeout(r,Math.max(5,Math.floor(randInt(dMin,dMax)/speed))));
+      }
+    }
+  }
+
+  /* 마우스 곡선 이동 + 클릭 시뮬 */
+  function _centerOf(el){ const r=el.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; }
+  function _bezier(p0,p1,p2,p3,t){const u=1-t,tt=t*t,uu=u*u;return{ x:(uu*u)*p0.x+3*(uu*t)*p1.x+3*(u*tt)*p2.x+(tt*t)*p3.x, y:(uu*u)*p0.y+3*(uu*t)*p1.y+3*(u*tt)*p2.y+(tt*t)*p3.y };}
+  async function _humanMouseMoveTo(el,ms=220){
+    const speed=parseFloat($("#botSpeed")?.value||'1')||1; ms=Math.max(60,Math.floor(ms/speed));
+    const steps=Math.max(12,Math.min(36,Math.floor(ms/10)));
+    const start={x:innerWidth*0.5+(Math.random()*80-40),y:innerHeight*0.25+(Math.random()*80-40)};
+    const end=_centerOf(el); const midx=(start.x+end.x)/2, midy=(start.y+end.y)/2; const d=Math.hypot(end.x-start.x,end.y-start.y);
+    const off=Math.min(160,Math.max(40,d*0.25)); const ang=Math.atan2(end.y-start.y,end.x-start.x)+(Math.random()*1.2-0.6);
+    const p1={x:midx+Math.cos(ang)*off,y:midy+Math.sin(ang)*off}; const p2={x:midx-Math.cos(ang)*off,y:midy-Math.sin(ang)*off};
+    const ease=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    for(let i=1;i<=steps;i++){const t=ease(i/steps);const p=_bezier(start,p1,p2,end,t);const jit=(i<steps)?(Math.random()*0.6-0.3):0;document.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,clientX:p.x+jit,clientY:p.y+jit,view:window}));await new Promise(r=>setTimeout(r,Math.max(4,Math.floor(ms/steps))));}
+  }
+  async function simulateMouseClick(el){
+    const target=el||document.body; await _humanMouseMoveTo(target,220+Math.random()*180);
+    const {x,y}=_centerOf(target); const opts={bubbles:true,clientX:x,clientY:y,view:window};
+    target.dispatchEvent(new MouseEvent('mousedown',opts));
+    target.dispatchEvent(new MouseEvent('mouseup',opts));
+    target.dispatchEvent(new MouseEvent('click',opts));
+    pushLog('bot_click',{tag:target.tagName.toLowerCase(),id:target.dataset?.id||target.id});
+  }
+
+  $("#build").addEventListener("click", buildGrid);
+  $("#start").addEventListener("click", startDrops);
+  $("#stop").addEventListener("click", stopDrops);
+  $("#downloadCsv").addEventListener("click", downloadCsv);
+  $("#clearLog").addEventListener("click", clearLog);
+  ["rows","cols"].forEach(id=>$("#"+id)?.addEventListener("change", buildGrid));
+
+  const bot=state.bot=new Bot();
+  $("#autoOn").addEventListener("click", ()=>{ $("#mode").textContent='자동(봇)'; $("#autoOn").disabled=true; $("#autoOff").disabled=false; bot.start(); });
+  $("#autoOff").addEventListener("click", ()=>{ $("#mode").textContent='수동'; $("#autoOn").disabled=false; $("#autoOff").disabled=true; bot.stop(); });
+
+  document.addEventListener('keydown',e=>pushLog('keydown',{key:e.key}));
+  document.addEventListener('click',e=>{const t=e.target.closest('.seat'); pushLog('click',{el:t?'seat':e.target.tagName.toLowerCase(), id:t?.dataset.id||''});});
+
+  buildGrid();
+</script>
+</body>
+</html>
