@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>매크로 탐지 테스트 페이지</title>
+<link rel="preconnect" href="https://fonts.gstatic.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root{ --bg:#0a0f1f; --bg2:#0b132b; --card:#0f172a; --border:rgba(148,163,184,.22);
+         --text:#e6edf3; --muted:#9fb0c3; --accent:#7c93ff; --ok:#22c55e; --warn:#ef4444; }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--text);
+    font-family:Pretendard,system-ui,-apple-system,Segoe UI,Roboto,Apple SD Gothic Neo,Noto Sans KR,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(1000px 600px at 20% -200px, #1f2c63 0%,transparent 60%),
+      radial-gradient(900px 500px at 120% 0%, #12445a 0%,transparent 50%),
+      linear-gradient(180deg,var(--bg2),var(--bg));
+  }
+  .hdr{position:sticky;top:0;z-index:20;background:rgba(8,12,25,.6);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+  .container{max-width:1200px;margin:0 auto;padding:16px}
+  h1{margin:0;font-size:22px}
+  .sub{color:var(--muted);font-size:12px;margin-top:4px}
+
+  .wrap{display:grid;grid-template-columns:1fr 380px;gap:18px;padding:18px}
+  .card{background:linear-gradient(180deg, rgba(16,23,42,.85), rgba(10,16,32,.8));border:1px solid var(--border);border-radius:16px;box-shadow:0 18px 60px rgba(0,0,0,.45)}
+  .card h2{margin:0;padding:14px 16px;border-bottom:1px solid var(--border);font-size:15px}
+  .body{padding:14px 16px}
+
+  .stage{padding:8px 0;text-align:center;color:#c9d6e3;font-size:12px}
+  .legend{display:flex;gap:10px;justify-content:center;margin-bottom:6px}
+  .legend .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .map{padding:6px 0}
+  .seat-wrap{width:100%;max-width:100%;overflow-x:auto;padding-bottom:8px}
+  .seat-grid{display:grid;gap:6px;justify-content:center;align-items:center}
+  .seat{
+    aspect-ratio:1/1;width:100%;height:auto;min-width:26px;max-width:42px;
+    border-radius:12px;border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;font-size:12px;
+    user-select:none;transition:transform .06s, background .25s, border-color .25s;
+    box-shadow: inset 0 -6px 18px rgba(0,0,0,.35);
+    position:relative;
+  }
+  .seat:active{transform:translateY(1px) scale(.98)}
+  .seat.busy{cursor:not-allowed;color:#93a3b8;background:linear-gradient(180deg,#0f172a,#0c1426)}
+  .seat.available{cursor:pointer;color:#c9fbce;border-color:rgba(34,197,94,.4);background:linear-gradient(180deg,rgba(34,197,94,.22),rgba(34,197,94,.08))}
+  .seat.available::after{content:"";position:absolute;inset:-2px;border-radius:14px;box-shadow:0 0 0 0 rgba(124,147,255,0),0 0 25px rgba(124,147,255,.15);animation:pop .8s ease-out}
+  .seat.selected{color:#d6e1ff;border-color:#7c93ff;background:linear-gradient(180deg,rgba(124,147,255,.28),rgba(124,147,255,.10))}
+  @keyframes pop{0%{box-shadow:0 0 0 10px rgba(124,147,255,0);transform:scale(.98)}100%{box-shadow:0 0 0 0 rgba(124,147,255,0);transform:scale(1)}}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .stat{background:#0b1222;border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
+  .stat .k{font-size:12px;color:var(--muted)} .stat .v{font-size:20px;font-weight:800}
+
+  .controlsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .ctl label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
+  .ctl input{padding:11px;border-radius:12px;background:#0b1222;border:1px solid var(--border);color:var(--text);width:100%}
+  .ctl input:focus{box-shadow:0 0 0 2px rgba(124,147,255,.35) inset}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{padding:10px 14px;border-radius:999px;border:1px solid var(--border);background:#0b1222;color:#e8eef6;font-weight:700;cursor:pointer}
+  .btn.primary{background:linear-gradient(180deg,#6e83ff,#4e67ff);border-color:transparent;box-shadow:0 6px 22px rgba(124,147,255,.28)}
+  .btn.success{background:linear-gradient(180deg,#22c55e,#16a34a);border-color:transparent;box-shadow:0 6px 22px rgba(34,197,94,.28)}
+  .btn.warn{background:linear-gradient(180deg,#ef4444,#dc2626);border-color:transparent;box-shadow:0 6px 22px rgba(239,68,68,.28)}
+  .btn:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+  .log{height:240px;overflow:auto;padding:10px;background:linear-gradient(180deg,#0c1426,#0a1222);border:1px solid var(--border);border-radius:12px;font:12px ui-monospace,Menlo,Consolas,monospace}
+  .log .t{color:#9fb0c3}
+
+  .overlay{position:fixed;inset:0;display:none;place-items:center;background:rgba(6,10,22,.65);backdrop-filter:blur(10px);z-index:50}
+  .modal{width:min(520px,94vw);border-radius:18px;overflow:hidden;border:1px solid var(--border);background:linear-gradient(180deg,rgba(16,23,42,.92),rgba(10,16,32,.92));box-shadow:0 20px 70px rgba(0,0,0,.6)}
+  .modal .hd{padding:14px 16px;border-bottom:1px solid var(--border);font-weight:800}
+  .modal .bd{padding:14px 16px}
+  .modal .ft{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+  .captcha-row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+  .modal input{padding:12px;border-radius:12px;background:#0b1222;color:var(--text);border:1px solid var(--border);width:100%}
+  .modal input:focus{box-shadow:0 0 0 2px rgba(124,147,255,.35) inset}
+  .modal canvas{background:#0b1222;border:1px dashed var(--border);border-radius:12px}
+  .err{color:#f87171;font-size:12px;margin-top:6px;display:none}
+  .center-msg{padding:12px 4px;text-align:center;font-size:14px}
+  
+  .info-box{background:rgba(124,147,255,.15);border:1px solid rgba(124,147,255,.3);border-radius:12px;padding:12px;margin-bottom:12px}
+  .info-box h3{margin:0 0 6px;font-size:14px;color:var(--accent)}
+  .info-box ul{margin:6px 0;padding-left:20px;font-size:12px;line-height:1.6}
+  
+  @media (max-width:980px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="container">
+      <h1>🧪 매크로 탐지 테스트 페이지</h1>
+      <div class="sub">Chrome 확장 프로그램의 매크로 탐지 기능을 테스트하세요</div>
+    </div>
+  </div>
+
+  <div class="container wrap">
+    <section class="card">
+      <h2>좌석 선택</h2>
+      <div class="body">
+        <div class="info-box">
+          <h3>📌 테스트 방법</h3>
+          <ul>
+            <li><b>수동 테스트:</b> 직접 좌석을 클릭하여 정상 사용자 패턴 확인</li>
+            <li><b>매크로 테스트:</b> 자동 클릭 프로그램을 사용하여 탐지 여부 확인</li>
+            <li><b>로그 확인:</b> F12 → Console에서 실시간 탐지 결과 모니터링</li>
+          </ul>
+        </div>
+        
+        <div class="stage">
+          <div class="legend">
+            <span><span class="dot" style="background:#6b7280"></span> 매진</span>
+            <span><span class="dot" style="background:#22c55e"></span> 선택 가능</span>
+            <span><span class="dot" style="background:#7c93ff"></span> 선택됨</span>
+          </div>
+          <div class="sub">무대 방향 ↑</div>
+        </div>
+        <div class="map">
+          <div class="seat-wrap"><div id="seatGrid" class="seat-grid"></div></div>
+        </div>
+        <div id="stats" class="stats"></div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <h2>설정 및 로그</h2>
+      <div class="body ctl">
+        <div class="controlsGrid">
+          <label>행 (rows)
+            <input id="rows" type="number" min="3" max="30" value="10">
+          </label>
+          <label>열 (cols)
+            <input id="cols" type="number" min="3" max="30" value="15">
+          </label>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" id="build">좌석맵 재생성</button>
+          <button class="btn success" id="resetSeats">좌석 초기화</button>
+        </div>
+
+        <h3 style="margin:14px 0 6px;font-size:14px">이벤트 로그</h3>
+        <div class="row" style="margin-top:0">
+          <button class="btn" id="downloadCsv">CSV 다운로드</button>
+          <button class="btn" id="clearLog">로그 지우기</button>
+        </div>
+        <div id="log" class="log"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 모달 -->
+  <div id="overlay" class="overlay">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="hd" id="modalTitle">안전문자 확인</div>
+      <div class="bd" id="modalBody"></div>
+      <div class="ft" id="modalFooter"></div>
+    </div>
+  </div>
+
+<script>
+  const $=s=>document.querySelector(s);
+  const now=()=>Date.now();
+  const randInt=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+
+  const state={
+    rows:10,
+    cols:15,
+    seats:[],
+    selected:new Set(),
+    log:[],
+    stats:{available:0,selected:0,sold:0},
+    captcha:{answer:''}
+  };
+
+  const logEl=$("#log");
+  
+  function pushLog(type,p={}){
+    const t=now();
+    state.log.push({t,type,...p});
+    logEl.insertAdjacentHTML("beforeend",
+      `<span class="t">${new Date(t).toISOString()}</span> <b>${type}</b> ${Object.entries(p).map(([k,v])=>`${k}=${v}`).join(" ")}<br>`
+    );
+    logEl.scrollTop=logEl.scrollHeight;
+  }
+  
+  function clearLog(){
+    state.log.length=0;
+    logEl.innerHTML='';
+  }
+
+  // === 확장 프로그램 감지 ===
+  function isExtensionActive() {
+    if (window.__MACRO_DETECTOR_ACTIVE__) return true;
+    if (document.documentElement.getAttribute('data-macro-detector') === 'active') return true;
+    if (window.realtimeMouseDetector || window.realtimeMacroDetector) return true;
+    return false;
+  }
+
+  function updateExtensionStatus() {
+    const active = isExtensionActive();
+    const statusEl = $("#extensionStatus");
+    if (statusEl) {
+      statusEl.innerHTML = active 
+        ? '🛡️ 매크로 탐지 활성화 (캡차 비활성화)'
+        : '⚠️ 매크로 탐지 비활성화 (캡차 활성화)';
+      statusEl.style.color = active ? 'var(--ok)' : 'var(--warn)';
+    }
+    console.log(active ? '✅ 확장 프로그램 활성화' : '⚠️ 확장 프로그램 비활성화');
+    return active;
+  }
+
+  // === 기존 함수들 (buildGrid, getSeat, setSeatStatus 등) ===
+  const seatGrid=$("#seatGrid");
+  
+  function buildGrid(){
+    state.rows=+$("#rows").value||10;
+    state.cols=+$("#cols").value||15;
+    seatGrid.style.gridTemplateColumns = `repeat(${state.cols}, minmax(28px, 42px))`;
+    seatGrid.innerHTML='';
+    state.seats.length=0;
+    state.selected.clear();
+    
+    for(let r=1;r<=state.rows;r++){
+      for(let c=1;c<=state.cols;c++){
+        const id=`${r}-${c}`;
+        const el=document.createElement("div");
+        el.className="seat available";
+        el.dataset.id=id;
+        el.title=`R${r} C${c}`;
+        el.textContent=c;
+        el.addEventListener("click",()=>onSeatClick(id));
+        seatGrid.appendChild(el);
+        state.seats.push({id,el,status:'available'});
+      }
+    }
+    updateStats();
+    pushLog('grid_build',{rows:state.rows,cols:state.cols});
+  }
+  
+  function getSeat(id){ return state.seats.find(s=>s.id===id); }
+  
+  function setSeatStatus(seat,status){
+    seat.status=status;
+    seat.el.className='seat '+status;
+    seat.el.textContent=(status==='busy')?'':seat.id.split('-')[1];
+    if(status==='busy') state.selected.delete(seat.id);
+    updateStats();
+  }
+  
+  function updateStats(){
+    const available=state.seats.filter(s=>s.status==='available').length;
+    const selected =state.seats.filter(s=>s.status==='selected').length;
+    const sold     =state.seats.filter(s=>s.status==='busy').length;
+    state.stats={available,selected,sold};
+    const el=$("#stats"); el.innerHTML='';
+    const card=(k,v)=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    el.insertAdjacentHTML("beforeend", card("선택 가능",available)+card("선택됨",selected)+card("매진",sold));
+  }
+
+  function resetSeats(){
+    state.seats.forEach(seat=>{ if(seat.status!=='available') setSeatStatus(seat,'available'); });
+    state.selected.clear();
+    pushLog('seats_reset');
+  }
+
+  function openOverlay(){ $("#overlay").style.display='grid'; }
+  function closeOverlay(){ $("#overlay").style.display='none'; }
+  
+  function showInfoModal(msg, cb){
+    $("#modalTitle").textContent="알림";
+    $("#modalBody").innerHTML=`<div class="center-msg">${msg}</div>`;
+    $("#modalFooter").innerHTML=`<button class="btn primary" id="modalOk">확인</button>`;
+    openOverlay();
+    $("#modalOk").onclick=()=>{ closeOverlay(); cb?.(); };
+  }
+
+  function makeCaptchaText(){
+    const chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    let s=''; for(let i=0;i<5;i++) s+=chars[randInt(0,chars.length-1)]; return s;
+  }
+  
+  function drawCaptcha(text,cv){
+    const ctx=cv.getContext('2d'); ctx.clearRect(0,0,cv.width,cv.height);
+    const grad=ctx.createLinearGradient(0,0,cv.width,cv.height);
+    grad.addColorStop(0,'#0b1222'); grad.addColorStop(1,'#0e1a35');
+    ctx.fillStyle=grad; ctx.fillRect(0,0,cv.width,cv.height);
+    for(let i=0;i<18;i++){
+      ctx.strokeStyle=`rgba(148,163,184,${Math.random()*0.5})`;
+      ctx.beginPath();
+      ctx.moveTo(Math.random()*cv.width,Math.random()*cv.height);
+      ctx.lineTo(Math.random()*cv.width,Math.random()*cv.height);
+      ctx.stroke();
+    }
+    ctx.font='bold 30px ui-monospace,monospace'; ctx.textBaseline='middle'; ctx.textAlign='center';
+    for(let i=0;i<text.length;i++){
+      const x=24+i*28, y=cv.height/2+(Math.random()*8-4);
+      ctx.fillStyle=`hsl(${180+Math.random()*80},60%,70%)`;
+      ctx.save(); ctx.translate(x,y); ctx.rotate((Math.random()*24-12)*Math.PI/180);
+      ctx.fillText(text[i],0,0); ctx.restore();
+    }
+    for(let i=0;i<40;i++){
+      ctx.fillStyle=`rgba(148,163,184,${Math.random()*0.6})`;
+      ctx.fillRect(Math.random()*cv.width,Math.random()*cv.height,1,1);
+    }
+  }
+  
+  function showCaptchaModal(cb){
+    $("#modalTitle").textContent="안전문자 확인";
+    $("#modalBody").innerHTML=`
+      <div class="captcha-row">
+        <canvas id="captchaCv" width="170" height="56"></canvas>
+        <div>
+          <input id="modalCaptchaInput" placeholder="안전문자 입력" autocomplete="off">
+          <div id="modalErr" class="err">틀렸습니다. 새로고침 후 다시 시도하세요.</div>
+        </div>
+        <button class="btn" id="modalRefresh">새로고침</button>
+      </div>`;
+    $("#modalFooter").innerHTML=`
+      <button class="btn" id="modalCancel">취소</button>
+      <button class="btn primary" id="modalOk">확인</button>`;
+    openOverlay();
+    const cv=$("#captchaCv"), input=$("#modalCaptchaInput"), err=$("#modalErr");
+    const refresh=()=>{
+      state.captcha.answer=makeCaptchaText();
+      drawCaptcha(state.captcha.answer, cv);
+      input.value=''; err.style.display='none';
+    };
+    refresh();
+    $("#modalRefresh").onclick=refresh;
+    $("#modalCancel").onclick=()=>{ closeOverlay(); cb(false); };
+    $("#modalOk").onclick=()=>{
+      const v=input.value.trim();
+      if(v===state.captcha.answer){ closeOverlay(); cb(true); }
+      else{ err.style.display='block'; refresh(); }
+    };
+  }
+
+  function isValidName(s){return /^[A-Za-z가-힣\s]{2,}$/.test(s);}
+  
+  function showBuyerModal(cb){
+    $("#modalTitle").textContent="구매자 정보 입력";
+    $("#modalBody").innerHTML=`
+      <div style="display:grid;gap:10px">
+        <label>이름<input id="popupName" placeholder="이름" autocomplete="off">
+          <div id="nameErr" class="err">이름을 입력하세요 (2자 이상).</div></label>
+        <label>전화번호<input id="popupPhone" placeholder="010XXXXXXXX" autocomplete="off">
+          <div id="phoneErr" class="err">전화번호는 010 + 8자리입니다.</div></label>
+      </div>`;
+    $("#modalFooter").innerHTML=`
+      <button class="btn" id="modalCancel">취소</button>
+      <button class="btn primary" id="modalOk">구매하기</button>`;
+    openOverlay();
+    const nameEl=$("#popupName"), phoneEl=$("#popupPhone"),
+          nameErr=$("#nameErr"), phoneErr=$("#phoneErr");
+    const validate=()=>{
+      let ok=true;
+      if(!isValidName(nameEl.value.trim())){ nameErr.style.display='block'; ok=false; }
+      else nameErr.style.display='none';
+      if(!/^010\d{8}$/.test(phoneEl.value.trim())){ phoneErr.style.display='block'; ok=false; }
+      else phoneErr.style.display='none';
+      return ok;
+    };
+    nameEl.addEventListener('input',()=>nameErr.style.display='none');
+    phoneEl.addEventListener('input',()=>phoneErr.style.display='none');
+    $("#modalCancel").onclick=()=>{ closeOverlay(); cb(false); };
+    $("#modalOk").onclick=()=>{ if(validate()){ closeOverlay(); cb(true,{name:nameEl.value.trim(), phone:phoneEl.value.trim()}); }};
+  }
+
+  // === 수정된 좌석 클릭 플로우 ===
+  function onSeatClick(id){
+    const seat=getSeat(id);
+    if(!seat) return;
+    
+    if(seat.status==='available'){
+      const extensionActive = isExtensionActive();
+      
+      if (extensionActive) {
+        // 확장 프로그램 활성화 → 캡차 건너뛰기
+        console.log('🛡️ 확장 프로그램 활성화 - 캡차 생략');
+        setSeatStatus(seat,'selected');
+        state.selected.add(id);
+        pushLog('seat_select',{id, captcha_skipped: true});
+        
+        showBuyerModal((go,data)=>{
+          if(go){
+            tryBuy(data);
+          } else {
+            setSeatStatus(seat,'available');
+            state.selected.delete(id);
+          }
+        });
+      } else {
+        // 확장 프로그램 없음 → 캡차 사용
+        console.log('⚠️ 확장 프로그램 비활성화 - 캡차 사용');
+        showCaptchaModal(ok=>{
+          if(ok){
+            setSeatStatus(seat,'selected');
+            state.selected.add(id);
+            pushLog('seat_select',{id, captcha_skipped: false});
+            
+            showBuyerModal((go,data)=>{
+              if(go){
+                tryBuy(data);
+              } else {
+                setSeatStatus(seat,'available');
+                state.selected.delete(id);
+              }
+            });
+          }
+        });
+      }
+    }else if(seat.status==='selected'){
+      setSeatStatus(seat,'available');
+      state.selected.delete(id);
+      pushLog('seat_unselect',{id});
+    }else{
+      showInfoModal("이미 매진된 좌석입니다.");
+      pushLog('seat_click_blocked',{id});
+    }
+  }
+
+  function tryBuy(form){
+    const name=form?.name||'', phone=form?.phone||'';
+    if(!isValidName(name) || !/^010\d{8}$/.test(phone)){ showInfoModal('입력값이 올바르지 않습니다.'); return; }
+    if(state.selected.size===0){ showInfoModal('좌석을 선택하세요.'); return; }
+    const seats=[...state.selected];
+    seats.forEach(id=>{ const s=getSeat(id); if(s) setSeatStatus(s,'busy'); });
+    state.selected.clear(); updateStats();
+    pushLog('buy_success',{seats:seats.join('|'), name, phone_len:phone.length});
+    showInfoModal(`구매 성공!<br>좌석: ${seats.join(', ')}`);
+  }
+
+  function toCSV(rows){
+    const cols=Array.from(new Set(rows.flatMap(o=>Object.keys(o))));
+    const esc=v=>{if(v==null)return'';const s=String(v);return /[",\n]/.test(s)?'"'+s.replaceAll('"','""')+'"':s};
+    return cols.join(',')+'\n'+rows.map(r=>cols.map(k=>esc(r[k])).join(',')).join('\n');
+  }
+  
+  function downloadCsv(){
+    if(state.log.length===0){ showInfoModal('로그가 비어있어요'); return; }
+    const csv=toCSV(state.log);
+    const blob=new Blob(["\ufeff"+csv],{type:'text/csv;charset=utf-8;'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=`test_events_${new Date().toISOString().replace(/[:.]/g,'-')}.csv`;
+    a.click(); URL.revokeObjectURL(a.href);
+  }
+
+  $("#build").addEventListener("click", buildGrid);
+  $("#resetSeats").addEventListener("click", resetSeats);
+  $("#downloadCsv").addEventListener("click", downloadCsv);
+  $("#clearLog").addEventListener("click", clearLog);
+  ["rows","cols"].forEach(id=>{ $("#"+id)?.addEventListener("change", buildGrid) });
+
+  document.addEventListener('keydown',e=>pushLog('keydown',{key:e.key,code:e.code}));
+  document.addEventListener('keyup',e=>pushLog('keyup',{key:e.key,code:e.code}));
+  document.addEventListener('click',e=>{
+    const t=e.target.closest('.seat');
+    pushLog('click',{el:t?'seat':e.target.tagName.toLowerCase(), id:t?.dataset.id||''});
+  });
+
+  // 초기화
+  buildGrid();
+  
+  // 확장 프로그램 상태 체크
+  setTimeout(() => { updateExtensionStatus(); }, 500);
+  setInterval(() => { updateExtensionStatus(); }, 3000);
+
+  console.log('🧪 매크로 탐지 테스트 페이지 준비 완료');
+</script>
+</body>
+</html>

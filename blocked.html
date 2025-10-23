@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>접근 차단 - 매크로 탐지됨</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+    .container {
+      text-align: center;
+      max-width: 600px;
+      padding: 40px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+    .error-code {
+      font-size: 120px;
+      font-weight: 900;
+      margin-bottom: 20px;
+      background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: 0 4px 20px rgba(255, 107, 107, 0.3);
+    }
+    .shield {
+      font-size: 80px;
+      margin-bottom: 20px;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.1); opacity: 0.8; }
+    }
+    h1 {
+      font-size: 32px;
+      margin-bottom: 16px;
+      font-weight: 700;
+    }
+    .reason {
+      font-size: 18px;
+      margin-bottom: 30px;
+      opacity: 0.9;
+      line-height: 1.6;
+    }
+    .details {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 12px;
+      padding: 20px;
+      margin: 20px 0;
+      text-align: left;
+    }
+    .details h3 {
+      font-size: 16px;
+      margin-bottom: 12px;
+      color: #ffd93d;
+    }
+    .details ul {
+      list-style: none;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+    .details li::before {
+      content: "• ";
+      color: #ff6b6b;
+      font-weight: bold;
+      margin-right: 8px;
+    }
+    .info {
+      background: rgba(255, 255, 255, 0.15);
+      border-left: 4px solid #ffd93d;
+      padding: 16px;
+      border-radius: 8px;
+      margin: 20px 0;
+      font-size: 14px;
+      text-align: left;
+    }
+    .info strong {
+      color: #ffd93d;
+    }
+    .btn {
+      display: inline-block;
+      padding: 14px 32px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      text-decoration: none;
+      border-radius: 50px;
+      font-weight: 600;
+      margin-top: 20px;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+    }
+    .timestamp {
+      margin-top: 30px;
+      font-size: 12px;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="shield">🛡️</div>
+    <div class="error-code">403</div>
+    <h1>접근이 차단되었습니다</h1>
+    <p class="reason">
+      비정상적인 자동화 프로그램(매크로) 사용이 감지되었습니다.
+    </p>
+    
+    <div class="details">
+      <h3>🚨 탐지된 이상 징후</h3>
+      <ul>
+        <li id="detectionMethod">탐지 방법: AI 모델 기반 분석</li>
+        <li id="confidence">신뢰도: <span id="confidenceValue">-</span>%</li>
+        <li id="detectionCount">연속 탐지 횟수: <span id="countValue">-</span>회</li>
+        <li id="detectionType">유형: <span id="typeValue">-</span></li>
+      </ul>
+    </div>
+
+    <div class="info">
+      <strong>⚠️ 안내:</strong> 공정한 티켓팅 환경을 위해 매크로 사용이 탐지된 경우 
+      일시적으로 접근이 제한됩니다. 정상적인 방법으로 이용해 주시기 바랍니다.
+    </div>
+
+    <a href="javascript:history.back()" class="btn">이전 페이지로 돌아가기</a>
+    
+    <div class="timestamp">
+      차단 시각: <span id="blockTime"></span>
+    </div>
+  </div>
+
+  <script>
+    // URL 파라미터에서 탐지 정보 읽기
+    const params = new URLSearchParams(window.location.search);
+    
+    const confidence = params.get('confidence') || '0';
+    const count = params.get('count') || '0';
+    const type = params.get('type') || 'unknown';
+    const method = params.get('method') || 'ai-model';
+    
+    document.getElementById('confidenceValue').textContent = 
+      (parseFloat(confidence) * 100).toFixed(1);
+    document.getElementById('countValue').textContent = count;
+    document.getElementById('typeValue').textContent = 
+      type === 'mouse' ? '마우스 매크로' : 
+      type === 'keyboard' ? '키보드 매크로' : '복합 매크로';
+    document.getElementById('detectionMethod').textContent = 
+      `탐지 방법: ${method === 'onnx-transformer' ? 'AI Transformer 모델' : 
+                    method === 'onnx-mlp' ? 'AI MLP 모델' : 'AI 분석'}`;
+    
+    // 차단 시각
+    document.getElementById('blockTime').textContent = 
+      new Date().toLocaleString('ko-KR');
+    
+    // 로그 기록
+    console.warn('🚨 매크로 탐지로 인한 접근 차단');
+    console.log('탐지 정보:', {
+      confidence: parseFloat(confidence),
+      count: parseInt(count),
+      type,
+      method,
+      timestamp: new Date().toISOString()
+    });
+  </script>
+</body>
+</html>
